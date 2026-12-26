@@ -16,4 +16,83 @@ jobs:
           mkdir -p app/src/main/java/com/hz/ayar
           cat > settings.gradle <<'E'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagemen
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ":app"
+          E
+          cat > build.gradle <<'E'
+          plugins { id "com.android.application" version "8.5.2" apply false }
+          E
+          cat > app/build.gradle <<'E'
+          plugins { id "com.android.application" }
+          android {
+              namespace "com.hz.ayar"
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.hz.ayar"
+                  minSdk 23
+                  targetSdk 34
+                  versionCode 2
+                  versionName "2.0"
+              }
+          }
+          E
+          cat > app/src/main/AndroidManifest.xml <<'E'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="Hz Bilgi" android:theme="@android:style/Theme.DeviceDefault">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          E
+          cat > app/src/main/java/com/hz/ayar/MainActivity.java <<'E'
+          package com.hz.ayar;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.os.Bundle;
+          import android.provider.Settings;
+          import android.view.Display;
+          import android.widget.*;
+          import java.util.TreeSet;
+
+          public class MainActivity extends Activity {
+              @Override protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  LinearLayout box = new LinearLayout(this);
+                  box.setOrientation(LinearLayout.VERTICAL);
+                  box.setPadding(48, 48, 48, 48);
+
+                  Display d = getWindowManager().getDefaultDisplay();
+                  TreeSet<Integer> rates = new TreeSet<>();
+                  for (Display.Mode m : d.getSupportedModes())
+                      rates.add(Math.round(m.getRefreshRate()));
+
+                  TextView t = new TextView(this);
+                  t.setTextSize(22);
+                  t.setText("Desteklenen: " + rates + " Hz\nŞu an: "
+                          + Math.round(d.getRefreshRate()) + " Hz");
+                  box.addView(t);
+
+                  Button btn = new Button(this);
+                  btn.setText("Geliştirici seçeneklerini aç");
+                  btn.setOnClickListener(v -> {
+                      try {
+                          startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                      } catch (Exception e) {
+                          Toast.makeText(this, "Önce geliştirici seçeneklerini aç", Toast.LENGTH_LONG).show();
+                      }
+                  });
+                  box.addView(btn);
+                  setContentView(box);
+              }
+          }
+          E
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HzAyar
+          path: app/build/outputs/apk/debug/app-debug.apk
